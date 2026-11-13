@@ -1,0 +1,7 @@
+setup.py
+mome_delegate/__init__.py
+mome_delegate/mome_delegate_api.py
+mome_delegate.egg-info/PKG-INFO
+mome_delegate.egg-info/SOURCES.txt
+mome_delegate.egg-info/dependency_links.txt
+mome_delegate.egg-info/top_level.txt
