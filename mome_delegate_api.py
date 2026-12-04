@@ -8,43 +8,6 @@ from . import mome_delegate_utils
 
 mome_delegate_bp = Blueprint("mome_delegate", __name__, url_prefix = "")
 
-#
-#def trigger(instruction,
-#            accept_edits,
-#            target_folder,
-#            additional_read_folders,
-#            additional_write_folders,
-#            silent = True, 
-#            sandbox = "--sandbox"):
-#
-#
-#    """
-#    Triggers coding agent in a given folder with optional read and write access to other folders 
-#
-#
-#    """
-#
-#
-#    params= dict(toolPermission = "proceed-in-sandbox", 
-#                 permissions = dict(allow = [str("read_file({})".format(arf)) for arf in additional_read_folders] + [str("read_file({})".format(awf)) for awf in additional_write_folders],
-#                                    deny = [str('write_file({})'.format(arf)) for arf in additional_read_folders] + ["read_url(*)", "execute_url(*)"]))
-#
-#    silent_flag = '-i'
-#    if silent: 
-#        silent_flag = '-p'
-#
-#    result = subprocess.run([
-#        "agy", 
-#        silent_flag, instruction, 
-#        sandbox,
-#        "--mode",  accept_edits, 
-#        "--settings", str(json.dumps(params))
-#        ], cwd = target_folder, text = True, capture_output = True) 
-#
-#
-#    print('---- Results ----') 
-#    print(result.stdout) 
-#    return result.stdout
     
 @mome_delegate_bp.post('/mome_delegate/run/trigger')
 def trigger_entry_point(): 
@@ -90,6 +53,8 @@ def trigger_entry_point():
         additional_write_folders,
         silent,
         sandbox,
+        allowed_commands=payload.get("allowed_commands"),
+        images=payload.get("images"),
     )
 
     complete = datetime.datetime.now()
@@ -124,6 +89,111 @@ def trigger_skill_entry_point():
         silent=payload.get("silent", True),
         sandbox=payload.get("sandbox", "--sandbox"),
         directives=payload.get("directives"),
+        allowed_commands=payload.get("allowed_commands"),
+    )
+    complete = datetime.datetime.now()
+
+    return jsonify({
+        **res,
+        "runtime": str(complete - start_time),
+        "started_at": start_time.isoformat(),
+        "completed_at": complete.isoformat(),
+    }), 200
+
+
+@mome_delegate_bp.post('/mome_delegate/run/propose_data_structure')
+def propose_data_structure_entry_point():
+    """Run an agent in a temporary sandboxed folder with read access to provided file paths,
+    returning the produced JSON data structure and final answer before cleaning up the tmp folder.
+    """
+    payload = request.get_json(force=True)
+    file_paths = payload.get("file_paths", [])
+    user_prompt = payload.get("user_prompt", "")
+    context_text = payload.get("context", "")
+
+    start_time = datetime.datetime.now()
+    res = mome_delegate_utils.run_tmp_data_structure_workflow(
+        file_paths=file_paths,
+        user_prompt=user_prompt,
+        context_text=context_text,
+        additional_read_folders=payload.get("additional_read_folders", []),
+        accept_edits=payload.get("accept_edits", "accept-edits"),
+        silent=payload.get("silent", True),
+        sandbox=payload.get("sandbox", "--sandbox"),
+        output_filename=payload.get("output_filename", "proposed_data_structure.json"),
+    )
+    complete = datetime.datetime.now()
+
+    return jsonify({
+        **res,
+        "runtime": str(complete - start_time),
+        "started_at": start_time.isoformat(),
+        "completed_at": complete.isoformat(),
+    }), 200
+
+
+@mome_delegate_bp.post('/mome_delegate/run/concept_test')
+def concept_test_entry_point():
+    """Run a minimalist Python concept test via coding agent and return the report, script_code, test_files + final answer."""
+    payload = request.get_json(force=True)
+    user_prompt = payload.get("user_prompt", "")
+    context_text = payload.get("context", "")
+    file_paths = payload.get("file_paths", [])
+    target_folder = payload.get("target_folder")
+
+    start_time = datetime.datetime.now()
+    res = mome_delegate_utils.run_concept_test_workflow(
+        user_prompt=user_prompt,
+        context_text=context_text,
+        file_paths=file_paths,
+        target_folder=target_folder,
+        additional_read_folders=payload.get("additional_read_folders", []),
+        additional_write_folders=payload.get("additional_write_folders", []),
+        accept_edits=payload.get("accept_edits", "accept-edits"),
+        silent=payload.get("silent", True),
+        sandbox=payload.get("sandbox", "--sandbox"),
+        report_filename=payload.get("report_filename", "concept_test_report.md"),
+        script_filename=payload.get("script_filename", "concept_test.py"),
+        allowed_commands=payload.get("allowed_commands"),
+    )
+    complete = datetime.datetime.now()
+
+    return jsonify({
+        **res,
+        "runtime": str(complete - start_time),
+        "started_at": start_time.isoformat(),
+        "completed_at": complete.isoformat(),
+    }), 200
+
+
+@mome_delegate_bp.post('/mome_delegate/run/sub_html_component')
+def sub_html_component_entry_point():
+    """Run an agent in a temporary sandboxed folder to create or update a parameterized
+    sub-HTML slide component, returning the collected component code and parameter schema
+    before cleaning up the temporary folder.
+    """
+    payload = request.get_json(force=True)
+    user_prompt = payload.get("user_prompt", "") or payload.get("prompt", "")
+    title = payload.get("title", "")
+    existing_component = payload.get("existing_component")
+    rect_context = payload.get("rect_context")
+    context_text = payload.get("context", "")
+    file_paths = payload.get("file_paths", [])
+
+    start_time = datetime.datetime.now()
+    res = mome_delegate_utils.run_sub_html_component_workflow(
+        user_prompt=user_prompt,
+        title=title,
+        existing_component=existing_component,
+        rect_context=rect_context,
+        context_text=context_text,
+        file_paths=file_paths,
+        additional_read_folders=payload.get("additional_read_folders", []),
+        accept_edits=payload.get("accept_edits", "accept-edits"),
+        silent=payload.get("silent", True),
+        sandbox=payload.get("sandbox", "--sandbox"),
+        output_filename=payload.get("output_filename", "component_spec.json"),
+        code_filename=payload.get("code_filename", "component.html"),
     )
     complete = datetime.datetime.now()
 
